@@ -3369,7 +3369,7 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
         <span class="divider" aria-hidden="true">•</span>
         <div class="seg"><span class="veg-mark" role="img" aria-label="Pure Vegetarian"></span><span>Pure Veg</span></div>
         <span class="divider" aria-hidden="true">•</span>
-        <div class="seg"><span>⏱ Serving Hours: 06:00 – 22:00</span></div>
+        <div class="seg"><span id="serving-hours-label">⏱ Serving Hours: 09:00 – 21:00</span></div>
     </div>
 
     <div class="announcement-bar" id="announcement-bar" role="status" aria-live="polite">
@@ -3530,7 +3530,7 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
                     </div>
                     <div class="form-group">
                         <label for="occ-delivery-time">Delivery Time *</label>
-                        <input type="time" id="occ-delivery-time" min="06:00" max="21:00" aria-describedby="occ-delivery-time-err" aria-required="true">
+                        <input type="time" id="occ-delivery-time" min="09:00" max="21:00" aria-describedby="occ-delivery-time-err" aria-required="true">
                         <span class="pf-err" id="occ-delivery-time-err" role="alert"></span>
                     </div>
                     <div class="form-group pf-full">
@@ -3926,7 +3926,7 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
         const PRASADHAM_QTY_MAX = 15;           // kg / ltr per item
         const POOJA_MIN_LEAD_HOURS = 48;        // earliest delivery = now + this many hours
         const POOJA_MAX_ADVANCE_DAYS = 90;      // furthest-ahead delivery date allowed
-        const POOJA_TIME_MIN = "06:00";         // earliest delivery time of day
+        const POOJA_TIME_MIN = "09:00";         // earliest delivery time of day
         const POOJA_TIME_MAX = "21:00";         // latest delivery time of day
 
         const MENU_DATA_BY_MODE = {
@@ -4269,8 +4269,8 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
             }
         };
 
-        const OPEN_HOUR = 6;
-        const CLOSE_HOUR = 22;
+        const OPEN_HOUR = 9;   // serving hours: 09:00 AM
+        const CLOSE_HOUR = 21;  // serving hours: … to 09:00 PM
 
         // ------------------------------------------------------------------
         // Daily order cap — max DAILY_ORDER_LIMIT orders per device per IST
@@ -4412,14 +4412,14 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
         };
 
         const CATEGORY_WINDOWS = {
-            "Breakfast":      { start: "07:00", end: "10:00" },
+            "Breakfast":      { start: "09:00", end: "10:00" },
             "Lunch Special":  { start: "12:30", end: "14:00" },
             "Lunch":          { start: "12:30", end: "14:00" },
             // LUNCH TIME MENU uses a dedicated state-machine (getLunchTimeMenuWindowState)
             // instead of a simple open/close window — do NOT add it here.
-            "Evening Snacks": { start: "06:00", end: "15:59", note: "Pre-order only — delivered/picked up between 4:00 PM & 5:30 PM", deliveryWindow: { start: "16:00", end: "17:30" } },
-            "Snacks Special": { start: "06:00", end: "15:30", note: "Pre-order only — delivered/picked up between 4:00 PM & 5:30 PM", deliveryWindow: { start: "16:00", end: "17:30" } },
-            "Dinner Special": { start: "06:00", end: "17:30", note: "Pre-order only — delivered between 7:00 PM & 10:00 PM", deliveryWindow: { start: "19:00", end: "22:00" } }
+            "Evening Snacks": { start: "09:00", end: "15:59", note: "Pre-order only — delivered/picked up between 4:00 PM & 5:30 PM", deliveryWindow: { start: "16:00", end: "17:30" } },
+            "Snacks Special": { start: "09:00", end: "15:30", note: "Pre-order only — delivered/picked up between 4:00 PM & 5:30 PM", deliveryWindow: { start: "16:00", end: "17:30" } },
+            "Dinner Special": { start: "09:00", end: "17:30", note: "Pre-order only — delivered between 7:00 PM & 9:00 PM", deliveryWindow: { start: "19:00", end: "21:00" } }
         };
         const ENFORCE_CATEGORY_WINDOW = true;
 
@@ -5019,7 +5019,7 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
                 if (!isOpen) {
                     dot.className = "status-dot closed";
                     board.classList.add("status-closed");
-                    text.textContent = `We're closed right now 🌙 — We'd love to serve you between 6:00 AM & 10:00 PM. See you soon! 🙏`;
+                    text.textContent = `We're closed right now 🌙 — We'd love to serve you between ${formatHHMM(String(OPEN_HOUR).padStart(2,'0') + ':00')} & ${formatHHMM(String(CLOSE_HOUR).padStart(2,'0') + ':00')}. See you soon! 🙏`;
                 } else if (isClosingSoon) {
                     dot.className = "status-dot closing";
                     board.classList.add("status-closing");
@@ -6529,6 +6529,20 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
                 if (invoice.itemsList.length === 0) {
                     UIEngine.alertModal("Your cart is empty", "Please add at least one item from the menu before sending, printing, or copying your order.");
                     return false;
+                }
+                // Serving-hours guard: the cart may have been filled while the kitchen was open and
+                // submitted after it closed. Subscriptions and Pooja pre-orders are scheduled for later
+                // dates, so only live (Instant) and Lunch Time Menu orders are checked against their windows.
+                if (POSState.orderMode === "Instant" || POSState.orderMode === "LunchTimeMenu") {
+                    const cartNow = POSState.getCart();
+                    const closedCats = new Set();
+                    getMenuData().forEach(m => {
+                        if ((cartNow[m.id] || 0) > 0 && !getCategoryWindowStatus(m.category).isOpenNow) closedCats.add(m.category);
+                    });
+                    if (closedCats.size > 0) {
+                        UIEngine.alertModal("Ordering window closed", `Orders for ${[...closedCats].join(", ")} are closed right now. Our serving hours are ${formatHHMM(String(OPEN_HOUR).padStart(2,'0') + ':00')} – ${formatHHMM(String(CLOSE_HOUR).padStart(2,'0') + ':00')}. Please remove those items or come back during the serving window.`);
+                        return false;
+                    }
                 }
                 if (POSState.orderMode === "PoojaPrasadham") {
                     const occ = PoojaOrder.validate(true);
