@@ -3270,6 +3270,21 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 /* 4 ▸ Prasadham grid: a 290 px minimum column was wider than the card on
        small screens and in 3-up layouts, so rows were clipped. */
 .menu-items-body.pp-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+
+/* Sub-category heading inside a category card (e.g. Grilled / Cold Sandwiches) */
+.menu-items-body > .menu-subcategory {
+    grid-column: 1 / -1;
+    margin: var(--space-2) 0 0;
+    padding: 0.15rem 0 0.35rem 0.65rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-main);
+    border-left: 4px solid var(--card-accent, currentColor);
+    border-bottom: 1px dashed color-mix(in srgb, var(--card-accent, currentColor) 45%, transparent);
+    line-height: 1.3;
+}
+.menu-items-body > .menu-subcategory:first-child { margin-top: 0; }
 .pp-grid .menu-item-wrap, .pp-grid .menu-item, .pp-grid .pp-body { min-width: 0; max-width: 100%; }
 .pp-fields { row-gap: var(--space-2); }
 
@@ -3926,16 +3941,18 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
             
                //   { id: "es1", category: "Evening Snacks", title: "🌆 Delightful Evening Snacks", name: "Crispy Aloo Bread Roll 4 pcs", price: 99 },
             
-            { id: "s1", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Chilli cheese with loaded veggies and paneer Sandwich", price: 85 },
-            { id: "s2", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Corn cheese Sandwich with italian herbs", price: 85 },
-            { id: "s3", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Veg Mayo Sandwich", price: 80 },
-            { id: "s4", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Choco Cheese Sandwich", price: 80 },
-            { id: "s5", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Death By Choclate Sandwich", price: 80 },
-            { id: "s6", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Whitechoclate Butterscotch Sandwich", price: 80 },
-            { id: "s7", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Butterscotch Strawberry Sandwich", price: 80 },
-            { id: "s8", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Whitechoclate cheese Sandwich", price: 80 },
-            { id: "s9", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Redvelvette sandwich", price: 80 },
-            { id: "s10", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Regular Butterscotch Caramel Sandwich", price: 80 },
+            { id: "s1", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Chilli cheese with loaded veggies and paneer Sandwich", price: 85 },
+            { id: "s2", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Corn cheese Sandwich with italian herbs", price: 85 },
+            { id: "s3", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Veg Mayo Sandwich", price: 80 },
+            { id: "s4", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Choco Cheese Sandwich", price: 80 },
+            { id: "s5", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Death By Choclate Sandwich", price: 80 },
+            { id: "s6", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Whitechoclate Butterscotch Sandwich", price: 80 },
+            { id: "s7", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Butterscotch Strawberry Sandwich", price: 80 },
+            { id: "s8", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Whitechoclate cheese Sandwich", price: 80 },
+            { id: "s9", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Redvelvette sandwich", price: 80 },
+            { id: "s10", category: "Sandwich", sub: "Grilled Sandwiches", title: "🥪 Signature Sandwiches", name: "Regular Butterscotch Caramel Sandwich", price: 80 },
+            { id: "cs1", category: "Sandwich", sub: "Cold Sandwiches", title: "🥪 Signature Sandwiches", name: "Green Chutney and Cheese Sandwich", price: 75 },
+            { id: "cs2", category: "Sandwich", sub: "Cold Sandwiches", title: "🥪 Signature Sandwiches", name: "Simple Veg Mayo Cheese Sandwich", desc: "Parboiled vegetables mixed with mayonnaise and cheese", price: 75 },
             //{ id: "s11", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "PIZZAREA OLIVE TOAST with Exotic veggies and Cheese melted with italian herbs", price: 99 },
           //  { id: "s12", category: "Sandwich", title: "🥪 Signature Sandwiches", name: "Extra Cheese (Add-On)", price: 20 },
 
@@ -5165,7 +5182,22 @@ body { overflow-x: hidden; -webkit-font-smoothing: antialiased; }
                         <div class="menu-items-body${items[0].weighted ? ' pp-grid' : ''}" id="${panelId}"></div>
                     `;
                     const body = card.querySelector('.menu-items-body');
-                    items.forEach(item => {
+                    // Optional sub-category (e.g. Sandwich → Grilled / Cold). Items that share a
+                    // `sub` are kept together in first-appearance order, with a small heading above each group.
+                    const subOrder = [];
+                    items.forEach(i => { if (i.sub && !subOrder.includes(i.sub)) subOrder.push(i.sub); });
+                    const orderedItems = subOrder.length
+                        ? [...items].sort((a, b) => subOrder.indexOf(a.sub) - subOrder.indexOf(b.sub))
+                        : items;
+                    let lastSub = null;
+                    orderedItems.forEach(item => {
+                        if (item.sub && item.sub !== lastSub) {
+                            const subHead = document.createElement("h4");
+                            subHead.className = "menu-subcategory";
+                            subHead.textContent = item.sub;
+                            body.appendChild(subHead);
+                        }
+                        lastSub = item.sub || null;
                         const currentQty = POSState.getCart()[item.id] || 0;
 
                         const wrap = document.createElement("div");
